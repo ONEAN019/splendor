@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学习一番赏记录系统</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --primary-light: #a29bfe;
+            --bg: #f5f6fa;
+            --card: #ffffff;
+            --text: #2d3436;
+            --muted: #636e72;
+            --danger: #ff7675;
+            --success: #00b894;
+            --border: #dfe6e9;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding-bottom: 50px;
+        }
+        .container { max-width: 950px; margin: 0 auto; padding: 20px; }
+        
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid var(--border);
+        }
+        h1 { font-size: 1.5rem; color: var(--primary); }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            padding: 10px 20px; border: none; background: #e2e6ea; color: var(--text);
+            border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+        
+        .card {
+            background: var(--card); border-radius: 12px; padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.04); margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 1.1rem; font-weight: bold; margin-bottom: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 4px solid var(--primary); padding-left: 10px;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+        
+        .stats-box { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px; }
+        .stat-item {
+            flex: 1; min-width: 120px; background: #f8f9fa; padding: 12px;
+            border-radius: 8px; text-align: center; border: 1px solid var(--border);
+        }
+        .stat-label { font-size: 0.85rem; color: var(--muted); }
+        .stat-value { font-size: 1.4rem; font-weight: bold; color: var(--primary); }
+
+        input[type="date"], input[type="number"], input[type="text"], select {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 1rem; width: 100%;
+        }
+        label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 4px; }
+        .btn {
+            padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer;
+            font-weight: bold; transition: 0.2s; font-size: 0.95rem;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #5b4bc4; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
+
+        /* 赏位卡片 */
+        .prize-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+            gap: 10px; margin-top: 10px;
+        }
+        .prize-card {
+            position: relative;
+            padding: 12px 6px 14px;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.15s;
+            user-select: none;
+        }
+        .prize-card.selected {
+            background: #f0edff;
+            border-color: var(--primary);
+        }
+        /* 去掉删除线，仅置灰 */
+        .prize-card.disabled {
+            background: #eee; color: #b2bec3; border-color: #dfe6e9;
+            cursor: not-allowed;
+        }
+        .prize-title { font-weight: bold; font-size: 0.95rem; }
+        .prize-count { font-size: 0.75rem; display: block; color: var(--muted); margin-top: 2px; }
+        
+        .badge-top-right {
+            position: absolute; top: -8px; right: -8px;
+            min-width: 24px; height: 24px; border-radius: 50%;
+            background: var(--primary); color: white;
+            font-size: 0.8rem; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            padding: 0 5px;
+        }
+        .badge-bottom-right {
+            position: absolute; bottom: -8px; right: -8px;
+            width: 24px; height: 24px; border-radius: 50%;
+            background: var(--success); color: white;
+            font-size: 1rem; font-weight: bold; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .badge-bottom-right:hover { transform: scale(1.15); }
+
+        /* 历史列表 */
+        .history-list { list-style: none; }
+        .history-item {
+            padding: 8px 10px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.88rem;
+        }
+        .history-item:last-child { border-bottom: none; }
+
+        /* 正序滚动容器（最新在底部，默认滚到底部） */
+        .scroll-bottom-box {
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        .tag {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 0.8rem; font-weight: bold; margin-right: 4px;
+        }
+        .tag-pos { background: #e3fcf4; color: #00b894; }
+        .tag-neg { background: #ffeaa7; color: #d63031; }
+
+        /* 抽赏流水紧凑排版：日期 + 赏位同行，赏位换行时对齐 */
+        .draw-flow-item {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 0.86rem;
+            line-height: 1.5;
+        }
+        .draw-flow-item:last-child { border-bottom: none; }
+        .draw-flow-date {
+            color: var(--primary);
+            font-weight: bold;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .draw-flow-prizes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 6px;
+            font-weight: bold;
+            color: var(--text);
+        }
+
+        /* X赏左右同列等高布局 */
+        .x-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+        @media (max-width: 768px) { .x-layout { grid-template-columns: 1fr; } }
+        .x-col {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .x-prizes-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        /* 3行固定高度（每行约36px + 边框缓冲） */
+        .x-points-scroll {
+            height: 112px;
+            overflow-y: auto;
+        }
+        /* 抽赏记录填满到X赏模块最低部 */
+        .x-draw-scroll {
+            flex: 1;
+            height: 0;
+            min-height: 180px;
+            overflow-y: auto;
+        }
+
+        /* 灰色浮层 Toast 提示 */
+        #toast-container {
+            position: fixed; top: 30px; left: 50%; transform: translateX(-50%);
+            z-index: 2000; display: flex; flex-direction: column; gap: 8px; align-items: center;
+            pointer-events: none;
+        }
+        .toast {
+            background: rgba(45, 52, 54, 0.85); color: #fff;
+            padding: 10px 20px; border-radius: 8px;
+            font-size: 0.9rem; font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: fadeInOut 2.5s forwards;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-10px); }
+            15% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center;
+            z-index: 1000; padding: 20px;
+        }
+        .modal { background: white; border-radius: 12px; padding: 25px; max-width: 650px; width: 100%; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+
+        /* 历史档案卡片 */
+        .archive-card {
+            border: 1px solid var(--border); border-radius: 8px; padding: 15px;
+            margin-bottom: 12px; background: #fafafa; transition: 0.2s;
+            display: flex; justify-content: space-between; align-items: center; gap: 15px;
+        }
+        .archive-card:hover { border-color: var(--primary); background: #f0f0ff; }
+        .archive-main { flex: 1; cursor: pointer; min-width: 0; }
+        .archive-header { display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 6px; gap: 10px; }
+        .archive-title { font-size: 1.05rem; color: var(--primary); }
+        .archive-dates { color: var(--muted); font-weight: normal; font-size: 0.88rem; text-align: right; white-space: nowrap; }
+        .archive-footer { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--muted); }
+        
+        #screenshot-area { background: white; padding: 20px; border-radius: 8px; }
+        .hidden { display: none !important; }
+        .warn-text { color: var(--danger); font-size: 0.85rem; font-weight: bold; }
+        .calc-box { background: #f1f2f6; padding: 10px; border-radius: 6px; margin: 10px 0; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<div class="container">
+    <header>
+        <h1>✨ 学习一番赏记录册</h1>
+        <div id="period-status-badge" class="tag tag-neg" style="font-size:0.95rem; padding:5px 12px;">未开启</div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('active')">当前本期抽赏</button>
+        <button class="tab-btn" onclick="switchTab('history')">历史期数档案</button>
+    </div>
+
+    <!-- ================= TAB 1: 当前本期 / 未开启 ================= -->
+    <div id="tab-active">
+        
+        <!-- 未开启状态 -->
+        <div id="no-active-view" class="card">
+            <h2 class="card-title">开启新一期一番赏</h2>
+            <p style="color:var(--muted); margin-bottom: 15px;">
+                请设置期数名称与日期。若只填开始日期，则开启为“进行中”；若同时填写了过去的结束日期，则直接归档为历史期数。
+            </p>
+            <div class="grid-2" style="max-width: 600px; margin-bottom: 15px;">
+                <div>
+                    <label>期数名称（可手动修改数字，如 第 5 期）</label>
+                    <input type="text" id="new-period-name" placeholder="第 1 期">
+                </div>
+                <div>
+                    <label>开始日期</label>
+                    <input type="date" id="new-period-start">
+                </div>
+                <div>
+                    <label>结束日期（选填，不填则保持进行中）</label>
+                    <input type="date" id="new-period-end">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="startNewPeriod()">确认开启 / 归档</button>
+        </div>
+
+        <!-- 进行中状态 -->
+        <div id="active-period-view" class="hidden">
+            
+            <!-- 概览 -->
+            <div class="card">
+                <div class="card-title">
+                    <span id="current-period-title">第一期</span>
+                    <div>
+                        <button class="btn btn-outline btn-sm" onclick="suggestEndPeriod()">结束本期</button>
+                    </div>
+                </div>
+                <div class="stats-box">
+                    <div class="stat-item">
+                        <div class="stat-label">本期开始时间</div>
+                        <div class="stat-value" style="font-size:1.1rem;" id="cur-start-date">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">一番赏当前可用积分</div>
+                        <div class="stat-value" id="cur-points">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">已抽总次数 / 100</div>
+                        <div class="stat-value" id="cur-total-draws">0 / 100</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">X赏当前可用积分</div>
+                        <div class="stat-value" id="cur-x-points">0</div>
+                    </div>
+                </div>
+                <div id="completion-warning" class="warn-text hidden">
+                    🎉 所有 A~H 上位赏均已抽完！建议结束本期一番赏。
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <!-- 抽赏记录模块 -->
+                <div class="card">
+                    <div class="card-title">🎲 记录抽赏</div>
+                    
+                    <div class="grid-2" style="margin-bottom: 10px;">
+                        <div>
+                            <label>抽赏日期</label>
+                            <input type="date" id="draw-date">
+                        </div>
+                        <div>
+                            <label>本次抽赏个数</label>
+                            <select id="draw-count" onchange="onDrawCountChange()">
+                                <option value="1">单抽 </option>
+                                <option value="5">五连抽 </option>
+                                <option value="10">十连抽</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="calc-box" id="draw-cost-preview"></div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <label style="margin:0;">点选本次抽出的赏位</label>
+                        <button class="btn btn-outline btn-sm" onclick="clearSelectedPrizes()">清空已选</button>
+                    </div>
+
+                    <div class="prize-grid" id="prize-selector"></div>
+
+                    <div style="margin-top: 15px; display:flex; justify-content:space-between; align-items:center;">
+                        <span id="selected-prizes-info" style="font-size:0.9rem; color:var(--muted);">已选 0 个</span>
+                        <button class="btn btn-primary" onclick="submitDraw()">确认记录本次抽赏</button>
+                    </div>
+                </div>
+
+                <!-- 一番赏积分管理 + 抽赏记录流水合并 -->
+                <div class="card">
+                    <div class="card-title">💎 一番赏积分</div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label>学习时长兑换（不支持手动扣分）</label>
+                        <div style="display:flex; gap:10px;">
+                            <input type="number" id="exchange-points-input" placeholder="输入本次兑换的积分" min="1">
+                            <button class="btn btn-success" onclick="addPointsExchange()" style="white-space:nowrap;">兑换入账</button>
+                        </div>
+                    </div>
+
+                    <div style="font-weight:bold; font-size:0.92rem; margin-bottom:6px;">积分历史</div>
+                    <div class="scroll-bottom-box" id="points-history-list" style="max-height: 165px; margin-bottom: 16px;"></div>
+
+                    <div style="font-weight:bold; font-size:0.92rem; margin-bottom:6px;">抽赏记录</div>
+                    <div class="scroll-bottom-box" id="draw-history-list" style="max-height: 165px;"></div>
+                </div>
+            </div>
+
+            <!-- X赏模块：左右同列布局 -->
+            <div class="card">
+                <div class="card-title">💫 X赏专属模块（日常打卡）</div>
+                <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+                    规则：完成日常打卡任务1周期积2分，10分兑换一次抽赏资格（积分以偶数计，单次计分上限10分）。点击下方 X赏 消耗10分记录。
+                </p>
+
+                <div class="x-layout">
+                    <!-- 左列：三个X赏位 + 积分兑换与历史（最多3行） -->
+                    <div class="x-col">
+                        <div class="x-prizes-row" id="x-prize-selector"></div>
+                        <div style="font-weight:bold; font-size:0.92rem; margin-bottom:8px;">X赏积分兑换与历史</div>
+                        <div style="display:flex; gap:8px; margin-bottom:10px;">
+                            <input type="number" id="x-exchange-input" placeholder="偶数 2~10" min="2" max="10" step="2">
+                            <button class="btn btn-primary" onclick="addXPointsExchange()" style="white-space:nowrap;">兑换入账</button>
+                        </div>
+                        <div class="scroll-bottom-box x-points-scroll" id="x-points-history-list"></div>
+                    </div>
+
+                    <!-- 右列：X赏抽赏记录（填满到X赏模块最低部） -->
+                    <div class="x-col">
+                        <div style="font-weight:bold; font-size:0.92rem; margin-bottom:8px;">X赏抽赏记录</div>
+                        <div class="scroll-bottom-box x-draw-scroll" id="x-draw-history-list"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= TAB 2: 历史档案 ================= -->
+    <div id="tab-history" class="hidden">
+        <div class="card">
+            <div class="card-title">🗂️ 往期抽赏档案</div>
+            <div id="archive-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：确认结束 -->
+<div class="modal-overlay" id="modal-end-period">
+    <div class="modal" style="max-width: 420px;">
+        <h3 style="margin-bottom: 12px; text-align:center;">是否确认结束本期一番赏？</h3>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom: 15px; text-align:center;">
+            结束后，本期记录将浓缩为历史档案。<br>
+            <span class="warn-text">注：请确保已处理好剩余积分转期或现实兑换。</span>
+        </p>
+        <div style="margin-bottom: 20px;">
+            <label>本期结束日期</label>
+            <input type="date" id="end-period-date">
+        </div>
+        <div style="display:flex; justify-content:center; gap:15px;">
+            <button class="btn btn-outline" onclick="closeModal('modal-end-period')">取消</button>
+            <button class="btn btn-danger" onclick="confirmEndPeriod()">确认结束</button>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：确认删除档案 -->
+<div class="modal-overlay" id="modal-delete-archive">
+    <div class="modal" style="max-width: 380px; text-align:center;">
+        <h3 style="margin-bottom: 10px;">确认删除该期历史档案？</h3>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom: 20px;">
+            删除后该期将不再显示，且无法恢复。
+        </p>
+        <div style="display:flex; justify-content:center; gap:15px;">
+            <button class="btn btn-outline" onclick="closeModal('modal-delete-archive')">取消</button>
+            <button class="btn btn-danger" onclick="confirmDeleteArchive()">确认删除</button>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：查看历史详情 & 截图 -->
+<div class="modal-overlay" id="modal-archive-detail">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>历史期数详情</h3>
+            <button class="close-btn" onclick="closeModal('modal-archive-detail')">&times;</button>
+        </div>
+        <div id="screenshot-area"></div>
+        <div style="margin-top: 15px; display:flex; justify-content:flex-end; gap:10px;">
+            <button class="btn btn-outline" onclick="closeModal('modal-archive-detail')">关闭</button>
+            <button class="btn btn-primary" onclick="captureScreenshot()">保存为纪念截图</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const MAX_DRAWS = 100;
+
+    const PRIZE_RULES = {
+        'A': { max: 1 },
+        'B': { max: 1 },
+        'C': { max: 2 },
+        'D': { max: 4 },
+        'E': { max: 4 },
+        'F': { max: 8 },
+        'G': { max: 10 },
+        'H': { max: 20 },
+        'I': { max: 50 }
+    };
+
+    const X_RULES = {
+        'B': { max: 2 },
+        'T': { max: 2 },
+        'R': { max: 6 }
+    };
+
+    /**
+     * 返还积分计算：按已抽出的 I赏 序号（第1~50个I赏）划分阶梯
+     * 1~30个I：单抽返48；五连每抽45；十连每抽43
+     * 31~40个I：单抽返42；五连每抽39；十连每抽37
+     * 41~50个I：单抽返30；五连每抽28；十连每抽27
+     */
+    function getIRefundByIOrder(iOrder, drawType) {
+        let tier = 1;
+        if (iOrder <= 30) tier = 1;
+        else if (iOrder <= 40) tier = 2;
+        else tier = 3;
+
+        if (drawType === 1) return tier === 1 ? 48 : (tier === 2 ? 42 : 30);
+        if (drawType === 5) return tier === 1 ? 45 : (tier === 2 ? 39 : 28);
+        if (drawType === 10) return tier === 1 ? 43 : (tier === 2 ? 37 : 27);
+        return 0;
+    }
+
+    function getDrawCost(count) {
+        if (count === 1) return 60;
+        if (count === 5) return 285;
+        if (count === 10) return 540;
+        return 0;
+    }
+
+    let appData = { currentPeriod: null, archives: [] };
+    let selectedMap = {};
+    let pendingDeleteArchiveId = null;
+
+    function showToast(msg) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.remove(); }, 2500);
+    }
+
+    function scrollAllToBottom() {
+        ['points-history-list', 'draw-history-list', 'x-points-history-list', 'x-draw-history-list'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.scrollTop = el.scrollHeight;
+        });
+    }
+
+    window.onload = function() {
+        loadData();
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('new-period-start').value = today;
+        document.getElementById('draw-date').value = today;
+        document.getElementById('end-period-date').value = today;
+
+        const nextNum = getNextPeriodNumber();
+        document.getElementById('new-period-name').value = `第 ${nextNum} 期`;
+
+        if (!appData.currentPeriod) showNoActiveView();
+        else showActiveView();
+        renderArchives();
+    };
+
+    function getNextPeriodNumber() {
+        let maxNum = appData.archives.length;
+        appData.archives.forEach(a => {
+            const m = (a.title || '').match(/\d+/);
+            if (m) maxNum = Math.max(maxNum, parseInt(m[0]));
+        });
+        return maxNum + 1;
+    }
+
+    function saveData() {
+        localStorage.setItem('study_ichibansho_data_v4', JSON.stringify(appData));
+    }
+
+    function loadData() {
+        const saved = localStorage.getItem('study_ichibansho_data_v4') || localStorage.getItem('study_ichibansho_data_v3') || localStorage.getItem('study_ichibansho_data_v2') || localStorage.getItem('study_ichibansho_data');
+        if (saved) {
+            try { appData = JSON.parse(saved); } catch(e) { console.error(e); }
+        }
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+            btn.classList.toggle('active', (tab === 'active' && idx === 0) || (tab === 'history' && idx === 1));
+        });
+        document.getElementById('tab-active').classList.toggle('hidden', tab !== 'active');
+        document.getElementById('tab-history').classList.toggle('hidden', tab !== 'history');
+        if (tab === 'history') renderArchives();
+    }
+
+    function showNoActiveView() {
+        document.getElementById('no-active-view').classList.remove('hidden');
+        document.getElementById('active-period-view').classList.add('hidden');
+        document.getElementById('period-status-badge').textContent = '未开启';
+        document.getElementById('period-status-badge').className = 'tag tag-neg';
+        document.getElementById('new-period-name').value = `第 ${getNextPeriodNumber()} 期`;
+    }
+
+    function showActiveView() {
+        document.getElementById('no-active-view').classList.add('hidden');
+        document.getElementById('active-period-view').classList.remove('hidden');
+        document.getElementById('period-status-badge').textContent = '进行中';
+        document.getElementById('period-status-badge').className = 'tag tag-pos';
+        renderCurrentPeriod();
+    }
+
+    function createEmptyPeriodObj(title, startDate) {
+        return {
+            id: Date.now(),
+            title: title,
+            startDate: startDate,
+            endDate: null,
+            points: 0,
+            totalDraws: 0,
+            prizesDrawn: { A:0, B:0, C:0, D:0, E:0, F:0, G:0, H:0, I:0 },
+            pointsHistory: [],
+            drawHistory: [],
+            xPoints: 0,
+            xRemaining: { B:2, T:2, R:6 },
+            xHistory: []
+        };
+    }
+
+    function startNewPeriod() {
+        const title = document.getElementById('new-period-name').value.trim() || `第 ${getNextPeriodNumber()} 期`;
+        const startDate = document.getElementById('new-period-start').value;
+        const endDate = document.getElementById('new-period-end').value;
+
+        if (!startDate) return showToast('请选择开始日期！');
+        if (endDate && endDate < startDate) return showToast('结束日期不能早于开始日期！');
+
+        const periodObj = createEmptyPeriodObj(title, startDate);
+
+        if (endDate) {
+            periodObj.endDate = endDate;
+            appData.archives.push(periodObj);
+            saveData();
+            renderArchives();
+            showToast(`已归档为历史档案：${title}`);
+            document.getElementById('new-period-name').value = `第 ${getNextPeriodNumber()} 期`;
+            document.getElementById('new-period-end').value = '';
+            switchTab('history');
+        } else {
+            appData.currentPeriod = periodObj;
+            selectedMap = {};
+            saveData();
+            showActiveView();
+        }
+    }
+
+    function suggestEndPeriod() {
+        document.getElementById('end-period-date').value = new Date().toISOString().split('T')[0];
+        openModal('modal-end-period');
+    }
+
+    function confirmEndPeriod() {
+        if (!appData.currentPeriod) return;
+        const endDate = document.getElementById('end-period-date').value;
+        if (!endDate) return showToast('请选择结束日期！');
+        if (endDate < appData.currentPeriod.startDate) return showToast('结束日期不能早于开始日期！');
+
+        appData.currentPeriod.endDate = endDate;
+        appData.archives.push(appData.currentPeriod);
+        appData.currentPeriod = null;
+        selectedMap = {};
+        saveData();
+        closeModal('modal-end-period');
+        showNoActiveView();
+        renderArchives();
+    }
+
+    function renderCurrentPeriod() {
+        const p = appData.currentPeriod;
+        if (!p) return;
+
+        document.getElementById('current-period-title').textContent = p.title;
+        document.getElementById('cur-start-date').textContent = p.startDate;
+        document.getElementById('cur-points').textContent = p.points;
+        document.getElementById('cur-total-draws').textContent = `${p.totalDraws} / ${MAX_DRAWS}`;
+        document.getElementById('cur-x-points').textContent = p.xPoints;
+
+        const majorDrawn = p.prizesDrawn.A + p.prizesDrawn.B + p.prizesDrawn.C + p.prizesDrawn.D +
+                           p.prizesDrawn.E + p.prizesDrawn.F + p.prizesDrawn.G + p.prizesDrawn.H;
+        document.getElementById('completion-warning').classList.toggle('hidden', majorDrawn < 50);
+
+        renderPrizeSelector();
+        renderXPrizeSelector();
+        updateDrawCostPreview();
+        updateSelectedInfo();
+        renderPointsHistory();
+        renderXHistory();
+        renderDrawHistory();
+
+        setTimeout(scrollAllToBottom, 0);
+    }
+
+    function renderPrizeSelector() {
+        const p = appData.currentPeriod;
+        const container = document.getElementById('prize-selector');
+        container.innerHTML = '';
+
+        Object.keys(PRIZE_RULES).forEach(key => {
+            const rule = PRIZE_RULES[key];
+            const drawn = p.prizesDrawn[key];
+            const remaining = (key === 'I') ? Math.min(rule.max - drawn, MAX_DRAWS - p.totalDraws) : (rule.max - drawn);
+            const selectedCount = selectedMap[key] || 0;
+
+            const card = document.createElement('div');
+            card.className = 'prize-card';
+            if (selectedCount > 0) card.classList.add('selected');
+            if (remaining <= 0 || p.totalDraws >= MAX_DRAWS) {
+                card.classList.add('disabled');
+            }
+
+            card.innerHTML = `
+                <div class="prize-title">${key}赏</div>
+                <span class="prize-count">余 ${Math.max(0, remaining)}/${rule.max}</span>
+                ${selectedCount > 0 ? `<div class="badge-top-right">${selectedCount}</div>` : ''}
+                ${remaining > 0 && p.totalDraws < MAX_DRAWS ? `<div class="badge-bottom-right" title="加选1个">+</div>` : ''}
+            `;
+
+            card.onclick = (e) => {
+                if (e.target.classList.contains('badge-bottom-right')) return;
+                if (remaining <= 0) return showToast(`${key}赏剩余数量不足`);
+                if ((selectedMap[key] || 0) > 0) {
+                    changePrizeSelection(key, -1);
+                } else {
+                    changePrizeSelection(key, 1);
+                }
+            };
+
+            const plusBtn = card.querySelector('.badge-bottom-right');
+            if (plusBtn) {
+                plusBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    changePrizeSelection(key, 1);
+                };
+            }
+
+            container.appendChild(card);
+        });
+    }
+
+    function changePrizeSelection(key, delta) {
+        const p = appData.currentPeriod;
+        const countLimit = parseInt(document.getElementById('draw-count').value);
+        const cur = selectedMap[key] || 0;
+        const drawn = p.prizesDrawn[key];
+        const remaining = (key === 'I') ? Math.min(PRIZE_RULES[key].max - drawn, MAX_DRAWS - p.totalDraws) : (PRIZE_RULES[key].max - drawn);
+
+        if (remaining <= 0) return showToast(`${key}赏剩余数量不足`);
+
+        const next = cur + delta;
+        if (next < 0) return;
+
+        if (delta > 0) {
+            if (getTotalSelectedCount() >= countLimit) {
+                return showToast(`本次仅抽 ${countLimit} 次，最多只能选 ${countLimit} 个赏位！`);
+            }
+            if (next > remaining) {
+                return showToast(`${key}赏剩余数量不足`);
+            }
+        }
+
+        if (next === 0) delete selectedMap[key];
+        else selectedMap[key] = next;
+
+        renderPrizeSelector();
+        updateSelectedInfo();
+        updateDrawCostPreview();
+    }
+
+    function clearSelectedPrizes() {
+        selectedMap = {};
+        renderPrizeSelector();
+        updateSelectedInfo();
+    }
+
+    function getTotalSelectedCount() {
+        return Object.values(selectedMap).reduce((a, b) => a + b, 0);
+    }
+
+    function updateSelectedInfo() {
+        const countLimit = parseInt(document.getElementById('draw-count').value);
+        const totalSel = getTotalSelectedCount();
+        const parts = Object.keys(selectedMap).sort().map(k => `${k}×${selectedMap[k]}`).join(' ');
+        document.getElementById('selected-prizes-info').textContent = 
+            `已选 ${totalSel} / ${countLimit} 个 ${parts ? '('+parts+')' : ''}`;
+    }
+
+    function onDrawCountChange() {
+        const countLimit = parseInt(document.getElementById('draw-count').value);
+        if (getTotalSelectedCount() > countLimit) {
+            selectedMap = {};
+            showToast(`已切换为 ${countLimit} 抽，已清空超出部分的选择`);
+            renderPrizeSelector();
+            updateSelectedInfo();
+        }
+        updateDrawCostPreview();
+        updateSelectedInfo();
+    }
+
+    function updateDrawCostPreview() {
+        const p = appData.currentPeriod;
+        if (!p) return;
+        const count = parseInt(document.getElementById('draw-count').value);
+        const cost = getDrawCost(count);
+        
+        const drawnI = p.prizesDrawn.I;
+        const selectedI = selectedMap.I || 0;
+
+        let refundText = '';
+        if (count === 1) {
+            const r = drawnI < 50 ? getIRefundByIOrder(drawnI + 1, 1) : 0;
+            refundText = `若出 I赏 返还 ${r} 积分 (当前第${drawnI + 1}个I赏)`;
+        } else if (selectedI > 0) {
+            // 若已点选了具体 I 数量，直接算出精确返还额
+            let exact = 0;
+            for (let k = 1; k <= selectedI; k++) {
+                exact += getIRefundByIOrder(drawnI + k, count);
+            }
+            refundText = `本次已选 ${selectedI} 个I赏，精确返还 ${exact} 积分`;
+        } else {
+            const rStart = drawnI < 50 ? getIRefundByIOrder(drawnI + 1, count) : 0;
+            const rEnd = drawnI < 50 ? getIRefundByIOrder(Math.min(drawnI + count, 50), count) : 0;
+            refundText = rStart === rEnd
+                ? `若出 I赏 每抽返还 ${rStart} 积分 (第${drawnI+1}~${Math.min(drawnI+count,50)}个I赏)`
+                : `若出 I赏 每抽返还 ${rStart}~${rEnd} 积分 (阶梯按I赏个数算)`;
+        }
+
+        document.getElementById('draw-cost-preview').innerHTML = 
+            `<strong>预计消耗：</strong>${cost} 积分 &nbsp;|&nbsp; <strong>返还预估：</strong>${refundText}`;
+    }
+
+    function submitDraw() {
+        const p = appData.currentPeriod;
+        const count = parseInt(document.getElementById('draw-count').value);
+        const date = document.getElementById('draw-date').value;
+
+        if (!date) return showToast('请选择抽赏日期！');
+        if (p.totalDraws + count > MAX_DRAWS) {
+            return showToast(`超出100抽上限！最多还能记录 ${MAX_DRAWS - p.totalDraws} 抽`);
+        }
+
+        const totalSelected = getTotalSelectedCount();
+        if (totalSelected !== count) {
+            return showToast(`本次选择了 ${count} 抽，请选满 ${count} 个赏位（当前 ${totalSelected} 个）`);
+        }
+
+        const cost = getDrawCost(count);
+        if (p.points < cost) {
+            return showToast(`一番赏积分不足！需要 ${cost} 分，当前仅有 ${p.points} 分`);
+        }
+
+        const flatPrizes = [];
+        Object.keys(selectedMap).forEach(k => {
+            for (let i = 0; i < selectedMap[k]; i++) flatPrizes.push(k);
+        });
+
+        let totalRefund = 0;
+        let iCount = 0;
+        flatPrizes.forEach(prizeKey => {
+            p.totalDraws += 1;
+            p.prizesDrawn[prizeKey] += 1;
+            if (prizeKey === 'I') {
+                iCount++;
+                // 按这是第几个 I赏 计算返还
+                const iOrder = p.prizesDrawn.I;
+                totalRefund += getIRefundByIOrder(iOrder, count);
+            }
+        });
+
+        p.points -= cost;
+        if (totalRefund > 0) p.points += totalRefund;
+
+        const nowTs = Date.now();
+        p.pointsHistory.unshift({
+            id: nowTs,
+            date: date,
+            type: 'draw',
+            amount: -cost,
+            note: `${count}连抽消耗`
+        });
+        if (totalRefund > 0) {
+            p.pointsHistory.unshift({
+                id: nowTs + 1,
+                date: date,
+                type: 'refund',
+                amount: totalRefund,
+                note: `抽中 ${iCount} 个I赏返还`
+            });
+        }
+
+        p.drawHistory.push({
+            id: nowTs,
+            date: date,
+            count: count,
+            cost: cost,
+            refund: totalRefund,
+            prizes: flatPrizes.sort()
+        });
+
+        selectedMap = {};
+        saveData();
+        renderCurrentPeriod();
+        showToast('抽赏记录已保存！');
+    }
+
+    // ================= 一番赏积分管理 =================
+    function addPointsExchange() {
+        const p = appData.currentPeriod;
+        const input = document.getElementById('exchange-points-input');
+        const val = parseInt(input.value);
+        if (!val || val <= 0) return showToast('请输入大于0的有效积分！');
+
+        const today = new Date().toISOString().split('T')[0];
+        p.points += val;
+        p.pointsHistory.unshift({
+            id: Date.now(),
+            date: today,
+            type: 'exchange',
+            amount: val,
+            note: '手动兑换积分'
+        });
+        input.value = '';
+        saveData();
+        renderCurrentPeriod();
+        showToast(`成功兑换 +${val} 积分`);
+    }
+
+    function editExchangePoints(id) {
+        const p = appData.currentPeriod;
+        const record = p.pointsHistory.find(r => r.id === id);
+        if (!record) return;
+        const newVal = prompt('修改兑换积分数量（原值：' + record.amount + '）：', record.amount);
+        if (newVal === null) return;
+        const parsed = parseInt(newVal);
+        if (!parsed || parsed <= 0) return showToast('请输入有效正整数！');
+
+        p.points = p.points - record.amount + parsed;
+        record.amount = parsed;
+        saveData();
+        renderCurrentPeriod();
+    }
+
+    function deleteExchangePoints(id) {
+        if (!confirm('确定删除这条积分兑换记录吗？（对应积分将从总额中扣除）')) return;
+        const p = appData.currentPeriod;
+        const idx = p.pointsHistory.findIndex(r => r.id === id);
+        if (idx > -1) {
+            const record = p.pointsHistory[idx];
+            p.points -= record.amount;
+            p.pointsHistory.splice(idx, 1);
+            saveData();
+            renderCurrentPeriod();
+        }
+    }
+
+    function renderPointsHistory() {
+        const p = appData.currentPeriod;
+        const list = document.getElementById('points-history-list');
+        list.innerHTML = '';
+        if (p.pointsHistory.length === 0) {
+            list.innerHTML = '<li style="color:var(--muted); font-size:0.9rem; padding:10px;">暂无积分流水</li>';
+            return;
+        }
+        // 正序展示（从先到后），数组 unshift 后需按 id 正序排
+        const sorted = [...p.pointsHistory].sort((a, b) => a.id - b.id);
+        sorted.forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'history-item';
+            const isPos = item.amount > 0;
+            const tagClass = isPos ? 'tag-pos' : 'tag-neg';
+            const sign = isPos ? '+' : '';
+            let actionHtml = '';
+            if (item.type === 'exchange') {
+                actionHtml = `
+                    <button class="btn btn-outline btn-sm" onclick="editExchangePoints(${item.id})">修改</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteExchangePoints(${item.id})">删除</button>
+                `;
+            }
+            li.innerHTML = `
+                <div>
+                    <span style="color:var(--muted); font-size:0.82rem;">${item.date}</span>
+                    <span class="tag ${tagClass}">${sign}${item.amount}</span>
+                    <span style="font-size:0.82rem; color:var(--muted);">${item.note}</span>
+                </div>
+                <div>${actionHtml}</div>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    // ================= X赏模块 =================
+    function renderXPrizeSelector() {
+        const p = appData.currentPeriod;
+        const container = document.getElementById('x-prize-selector');
+        container.innerHTML = '';
+
+        Object.keys(X_RULES).forEach(key => {
+            const remaining = p.xRemaining[key];
+            const canDraw = p.xPoints >= 10 && remaining > 0;
+
+            const card = document.createElement('div');
+            card.className = 'prize-card';
+            if (!canDraw) card.classList.add('disabled');
+
+            card.innerHTML = `
+                <div class="prize-title">${key}赏</div>
+                <span class="prize-count">余 ${remaining}/${X_RULES[key].max}</span>
+                ${canDraw ? `<div class="badge-bottom-right" title="消耗10分抽中">+</div>` : ''}
+            `;
+
+            card.onclick = () => triggerDrawXPrize(key);
+            const plusBtn = card.querySelector('.badge-bottom-right');
+            if (plusBtn) {
+                plusBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    triggerDrawXPrize(key);
+                };
+            }
+            container.appendChild(card);
+        });
+    }
+
+    function triggerDrawXPrize(key) {
+        const p = appData.currentPeriod;
+        if (p.xRemaining[key] <= 0) return showToast(`X赏 ${key}赏 剩余数量不足`);
+        if (p.xPoints < 10) return showToast('X赏积分不足10分，无法抽取');
+
+        p.xPoints -= 10;
+        p.xRemaining[key] -= 1;
+        const today = new Date().toISOString().split('T')[0];
+        p.xHistory.unshift({
+            id: Date.now(),
+            date: today,
+            type: 'draw',
+            amount: -10,
+            note: `抽中 X赏 ${key}赏`
+        });
+        saveData();
+        renderCurrentPeriod();
+        showToast(`已记录抽中 X赏 ${key}赏`);
+    }
+
+    function addXPointsExchange() {
+        const p = appData.currentPeriod;
+        const input = document.getElementById('x-exchange-input');
+        const val = parseInt(input.value);
+        if (!val || val <= 0) return showToast('请输入大于0的积分！');
+        if (val % 2 !== 0) return showToast('X赏积分必须为偶数！');
+        if (val > 10) return showToast('单次计分上限为10分！');
+
+        const today = new Date().toISOString().split('T')[0];
+        p.xPoints += val;
+        p.xHistory.unshift({
+            id: Date.now(),
+            date: today,
+            type: 'exchange',
+            amount: val,
+            note: 'X赏打卡积分入账'
+        });
+        input.value = '';
+        saveData();
+        renderCurrentPeriod();
+        showToast(`X赏积分 +${val}`);
+    }
+
+    function editXExchange(id) {
+        const p = appData.currentPeriod;
+        const record = p.xHistory.find(r => r.id === id);
+        if (!record) return;
+        const newVal = prompt('修改X赏积分（原值：' + record.amount + '，偶数≤10）：', record.amount);
+        if (newVal === null) return;
+        const parsed = parseInt(newVal);
+        if (!parsed || parsed <= 0 || parsed % 2 !== 0 || parsed > 10) {
+            return showToast('请输入有效偶数（2~10）！');
+        }
+        p.xPoints = p.xPoints - record.amount + parsed;
+        record.amount = parsed;
+        saveData();
+        renderCurrentPeriod();
+    }
+
+    function deleteXExchange(id) {
+        if (!confirm('确定删除这条X赏积分记录吗？')) return;
+        const p = appData.currentPeriod;
+        const idx = p.xHistory.findIndex(r => r.id === id);
+        if (idx > -1) {
+            const record = p.xHistory[idx];
+            if (record.type === 'exchange') p.xPoints -= record.amount;
+            p.xHistory.splice(idx, 1);
+            saveData();
+            renderCurrentPeriod();
+        }
+    }
+
+    function renderXHistory() {
+        const p = appData.currentPeriod;
+        const pointsList = document.getElementById('x-points-history-list');
+        const drawList = document.getElementById('x-draw-history-list');
+        pointsList.innerHTML = '';
+        drawList.innerHTML = '';
+
+        if (p.xHistory.length === 0) {
+            pointsList.innerHTML = '<li style="color:var(--muted); font-size:0.85rem; padding:10px;">暂无记录</li>';
+            drawList.innerHTML = '<li style="color:var(--muted); font-size:0.85rem; padding:10px;">暂无记录</li>';
+            return;
+        }
+
+        const sorted = [...p.xHistory].sort((a, b) => a.id - b.id);
+
+        sorted.forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'history-item';
+
+            if (item.type === 'exchange') {
+                li.innerHTML = `
+                    <div>
+                        <span style="color:var(--muted); font-size:0.8rem;">${item.date}</span>
+                        <span class="tag tag-pos">+${item.amount}</span>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline btn-sm" onclick="editXExchange(${item.id})">改</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteXExchange(${item.id})">删</button>
+                    </div>
+                `;
+                pointsList.appendChild(li);
+            } else {
+                li.innerHTML = `
+                    <div>
+                        <span style="color:var(--muted); font-size:0.8rem;">${item.date}</span>
+                        <span class="tag tag-neg">-10</span>
+                        <span style="font-size:0.8rem; color:var(--muted);">${item.note}</span>
+                    </div>
+                `;
+                drawList.appendChild(li);
+            }
+        });
+
+        if (pointsList.children.length === 0) {
+            pointsList.innerHTML = '<li style="color:var(--muted); font-size:0.85rem; padding:10px;">暂无记录</li>';
+        }
+        if (drawList.children.length === 0) {
+            drawList.innerHTML = '<li style="color:var(--muted); font-size:0.85rem; padding:10px;">暂无记录</li>';
+        }
+    }
+
+    // ================= 一番赏抽赏历史（YYYY-MM-DD + 赏位同行折行） =================
+    function renderDrawHistory() {
+        const p = appData.currentPeriod;
+        const list = document.getElementById('draw-history-list');
+        list.innerHTML = '';
+        if (p.drawHistory.length === 0) {
+            list.innerHTML = '<li style="color:var(--muted); font-size:0.9rem; padding:10px;">本期还没有抽赏记录</li>';
+            return;
+        }
+        const sorted = [...p.drawHistory].sort((a, b) => a.id - b.id);
+        sorted.forEach(record => {
+            const li = document.createElement('li');
+            li.className = 'draw-flow-item';
+            const prizesStr = record.prizes.map(k => `${k}赏`).join(' ');
+            li.innerHTML = `
+                <span class="draw-flow-date">${record.date}</span>
+                <div class="draw-flow-prizes">${prizesStr}</div>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    // ================= 历史档案与截图 =================
+    function renderArchives() {
+        const container = document.getElementById('archive-list');
+        container.innerHTML = '';
+        if (appData.archives.length === 0) {
+            container.innerHTML = '<p style="color:var(--muted);">暂无已结束的历史档案。</p>';
+            return;
+        }
+        [...appData.archives].reverse().forEach(arch => {
+            const div = document.createElement('div');
+            div.className = 'archive-card';
+            div.innerHTML = `
+                <div class="archive-main" onclick="openArchiveDetail(${arch.id})">
+                    <div class="archive-header">
+                        <span class="archive-title">${arch.title}</span>
+                        <span class="archive-dates">${arch.startDate} ~ ${arch.endDate || '未结束'}</span>
+                    </div>
+                    <div class="archive-footer">
+                        <span>总抽数: ${arch.totalDraws} 次 | 抽赏记录: ${arch.drawHistory.length} 条</span>
+                        <span>点击查看详情及截图</span>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-danger btn-sm" onclick="askDeleteArchive(${arch.id}, event)">删除</button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function askDeleteArchive(id, e) {
+        e.stopPropagation();
+        pendingDeleteArchiveId = id;
+        openModal('modal-delete-archive');
+    }
+
+    function confirmDeleteArchive() {
+        if (pendingDeleteArchiveId === null) return;
+        appData.archives = appData.archives.filter(a => a.id !== pendingDeleteArchiveId);
+        pendingDeleteArchiveId = null;
+        saveData();
+        renderArchives();
+        closeModal('modal-delete-archive');
+        showToast('该期历史档案已删除');
+    }
+
+    function openArchiveDetail(id) {
+        const arch = appData.archives.find(a => a.id === id);
+        if (!arch) return;
+        const area = document.getElementById('screenshot-area');
+        
+        const sortedDraws = [...arch.drawHistory].sort((a, b) => a.id - b.id);
+        let drawsHtml = sortedDraws.map(r => {
+            const prizesStr = r.prizes.map(k=>k+'赏').join(' ');
+            return `
+                <div class="draw-flow-item">
+                    <span class="draw-flow-date">${r.date}</span>
+                    <div class="draw-flow-prizes">${prizesStr}</div>
+                </div>
+            `;
+        }).join('') || '<div style="padding:10px; color:var(--muted);">无抽赏记录</div>';
+
+        area.innerHTML = `
+            <div style="text-align:center; border-bottom: 2px solid #dfe6e9; padding-bottom:15px; margin-bottom:15px;">
+                <h2 style="color:var(--primary);">✨ ${arch.title} 学习一番赏纪念档案 ✨</h2>
+                <p style="color:var(--muted); margin-top:5px;">
+                    起止时间：${arch.startDate} 至 ${arch.endDate || '未结束'}
+                </p>
+                <p style="font-size:0.9rem; color:var(--muted);">
+                    累计抽赏：${arch.totalDraws} 次 | 期末剩余一番赏积分：${arch.points} | 剩余X赏积分：${arch.xPoints}
+                </p>
+            </div>
+            <div>
+                <h4 style="margin-bottom:8px; color:var(--primary);">🎲 抽赏记录（按时间先后顺序）</h4>
+                <div id="archive-draw-box" style="max-height: 360px; overflow-y: auto; border:1px solid #dfe6e9; border-radius:8px; background:#fafafa; padding:6px 10px;">
+                    ${drawsHtml}
+                </div>
+            </div>
+        `;
+        openModal('modal-archive-detail');
+        setTimeout(() => {
+            const box = document.getElementById('archive-draw-box');
+            if (box) box.scrollTop = box.scrollHeight;
+        }, 0);
+    }
+
+    function captureScreenshot() {
+        const area = document.getElementById('screenshot-area');
+        html2canvas(area, { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `学习一番赏纪念截图_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+</script>
+</body>
+</html>
