@@ -76,6 +76,15 @@
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-sm { padding: 4px 10px; font-size: 0.8rem; }
 
+        /* 期数输入组合：第 [ ] 期 */
+        .period-num-group {
+            display: flex; align-items: center; gap: 8px;
+            font-weight: bold; font-size: 1.05rem;
+        }
+        .period-num-group input {
+            width: 80px; text-align: center; font-weight: bold;
+        }
+
         /* 赏位卡片 */
         .prize-grid {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
@@ -96,7 +105,6 @@
             background: #f0edff;
             border-color: var(--primary);
         }
-        /* 去掉删除线，仅置灰 */
         .prize-card.disabled {
             background: #eee; color: #b2bec3; border-color: #dfe6e9;
             cursor: not-allowed;
@@ -149,7 +157,7 @@
         .tag-pos { background: #e3fcf4; color: #00b894; }
         .tag-neg { background: #ffeaa7; color: #d63031; }
 
-        /* 抽赏流水紧凑排版：日期 + 赏位同行，赏位换行时对齐 */
+        /* 抽赏流水紧凑排版 */
         .draw-flow-item {
             padding: 8px 10px;
             border-bottom: 1px solid var(--border);
@@ -193,12 +201,10 @@
             gap: 10px;
             margin-bottom: 18px;
         }
-        /* 3行固定高度（每行约36px + 边框缓冲） */
         .x-points-scroll {
             height: 112px;
             overflow-y: auto;
         }
-        /* 抽赏记录填满到X赏模块最低部 */
         .x-draw-scroll {
             flex: 1;
             height: 0;
@@ -231,7 +237,10 @@
             background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center;
             z-index: 1000; padding: 20px;
         }
-        .modal { background: white; border-radius: 12px; padding: 25px; max-width: 650px; width: 100%; max-height: 90vh; overflow-y: auto; }
+        .modal {
+            background: white; border-radius: 12px; padding: 25px;
+            max-width: 650px; width: 100%; max-height: 90vh; overflow-y: auto;
+        }
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
         .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
 
@@ -276,20 +285,24 @@
         <div id="no-active-view" class="card">
             <h2 class="card-title">开启新一期一番赏</h2>
             <p style="color:var(--muted); margin-bottom: 15px;">
-                请设置期数名称与日期。若只填开始日期，则开启为“进行中”；若同时填写了过去的结束日期，则直接归档为历史期数。
+                请设置期数与日期。若只填开始日期，则开启为“进行中”；若同时填写了过去的结束日期，则直接归档为历史期数。
             </p>
             <div class="grid-2" style="max-width: 600px; margin-bottom: 15px;">
                 <div>
-                    <label>期数名称（可手动修改数字，如 第 5 期）</label>
-                    <input type="text" id="new-period-name" placeholder="第 1 期">
+                    <label>期数</label>
+                    <div class="period-num-group">
+                        <span>第</span>
+                        <input type="number" id="new-period-num" min="1" step="1" value="1">
+                        <span>期</span>
+                    </div>
                 </div>
                 <div>
                     <label>开始日期</label>
                     <input type="date" id="new-period-start">
                 </div>
                 <div>
-                    <label>结束日期（选填，不填则保持进行中）</label>
-                    <input type="date" id="new-period-end">
+                   <label>结束日期（选填，不填则保持进行中）</label>
+                   <input type="date" id="new-period-end">
                 </div>
             </div>
             <button class="btn btn-primary" onclick="startNewPeriod()">确认开启 / 归档</button>
@@ -301,7 +314,7 @@
             <!-- 概览 -->
             <div class="card">
                 <div class="card-title">
-                    <span id="current-period-title">第一期</span>
+                    <span id="current-period-title">第1期</span>
                     <div>
                         <button class="btn btn-outline btn-sm" onclick="suggestEndPeriod()">结束本期</button>
                     </div>
@@ -325,7 +338,7 @@
                     </div>
                 </div>
                 <div id="completion-warning" class="warn-text hidden">
-                    🎉 所有 A~H 上位赏均已抽完！建议结束本期一番赏。
+                    🎉 已抽完所有 100 抽！建议结束本期一番赏。
                 </div>
             </div>
 
@@ -342,9 +355,9 @@
                         <div>
                             <label>本次抽赏个数</label>
                             <select id="draw-count" onchange="onDrawCountChange()">
-                                <option value="1">单抽 </option>
+                                <option value="1">单抽</option>
                                 <option value="5">五连抽 </option>
-                                <option value="10">十连抽</option>
+                                <option value="10">十连抽 </option>
                             </select>
                         </div>
                     </div>
@@ -369,7 +382,7 @@
                     <div class="card-title">💎 一番赏积分</div>
                     
                     <div style="margin-bottom: 15px;">
-                        <label>学习时长兑换（不支持手动扣分）</label>
+                        <label>学习时长兑换</label>
                         <div style="display:flex; gap:10px;">
                             <input type="number" id="exchange-points-input" placeholder="输入本次兑换的积分" min="1">
                             <button class="btn btn-success" onclick="addPointsExchange()" style="white-space:nowrap;">兑换入账</button>
@@ -392,7 +405,6 @@
                 </p>
 
                 <div class="x-layout">
-                    <!-- 左列：三个X赏位 + 积分兑换与历史（最多3行） -->
                     <div class="x-col">
                         <div class="x-prizes-row" id="x-prize-selector"></div>
                         <div style="font-weight:bold; font-size:0.92rem; margin-bottom:8px;">X赏积分兑换与历史</div>
@@ -403,7 +415,6 @@
                         <div class="scroll-bottom-box x-points-scroll" id="x-points-history-list"></div>
                     </div>
 
-                    <!-- 右列：X赏抽赏记录（填满到X赏模块最低部） -->
                     <div class="x-col">
                         <div style="font-weight:bold; font-size:0.92rem; margin-bottom:8px;">X赏抽赏记录</div>
                         <div class="scroll-bottom-box x-draw-scroll" id="x-draw-history-list"></div>
@@ -458,7 +469,7 @@
 
 <!-- 弹窗：查看历史详情 & 截图 -->
 <div class="modal-overlay" id="modal-archive-detail">
-    <div class="modal">
+    <div class="modal" id="archive-detail-modal">
         <div class="modal-header">
             <h3>历史期数详情</h3>
             <button class="close-btn" onclick="closeModal('modal-archive-detail')">&times;</button>
@@ -492,12 +503,6 @@
         'R': { max: 6 }
     };
 
-    /**
-     * 返还积分计算：按已抽出的 I赏 序号（第1~50个I赏）划分阶梯
-     * 1~30个I：单抽返48；五连每抽45；十连每抽43
-     * 31~40个I：单抽返42；五连每抽39；十连每抽37
-     * 41~50个I：单抽返30；五连每抽28；十连每抽27
-     */
     function getIRefundByIOrder(iOrder, drawType) {
         let tier = 1;
         if (iOrder <= 30) tier = 1;
@@ -537,21 +542,6 @@
         });
     }
 
-    window.onload = function() {
-        loadData();
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('new-period-start').value = today;
-        document.getElementById('draw-date').value = today;
-        document.getElementById('end-period-date').value = today;
-
-        const nextNum = getNextPeriodNumber();
-        document.getElementById('new-period-name').value = `第 ${nextNum} 期`;
-
-        if (!appData.currentPeriod) showNoActiveView();
-        else showActiveView();
-        renderArchives();
-    };
-
     function getNextPeriodNumber() {
         let maxNum = appData.archives.length;
         appData.archives.forEach(a => {
@@ -560,6 +550,19 @@
         });
         return maxNum + 1;
     }
+
+    window.onload = function() {
+        loadData();
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('new-period-start').value = today;
+        document.getElementById('draw-date').value = today;
+        document.getElementById('end-period-date').value = today;
+        document.getElementById('new-period-num').value = getNextPeriodNumber();
+
+        if (!appData.currentPeriod) showNoActiveView();
+        else showActiveView();
+        renderArchives();
+    };
 
     function saveData() {
         localStorage.setItem('study_ichibansho_data_v4', JSON.stringify(appData));
@@ -586,7 +589,7 @@
         document.getElementById('active-period-view').classList.add('hidden');
         document.getElementById('period-status-badge').textContent = '未开启';
         document.getElementById('period-status-badge').className = 'tag tag-neg';
-        document.getElementById('new-period-name').value = `第 ${getNextPeriodNumber()} 期`;
+        document.getElementById('new-period-num').value = getNextPeriodNumber();
     }
 
     function showActiveView() {
@@ -615,7 +618,10 @@
     }
 
     function startNewPeriod() {
-        const title = document.getElementById('new-period-name').value.trim() || `第 ${getNextPeriodNumber()} 期`;
+        const numInput = document.getElementById('new-period-num').value.trim();
+        const num = parseInt(numInput);
+        if (!num || num < 1) return showToast('请输入有效的期数数字！');
+        const title = `第${num}期`;
         const startDate = document.getElementById('new-period-start').value;
         const endDate = document.getElementById('new-period-end').value;
 
@@ -630,7 +636,7 @@
             saveData();
             renderArchives();
             showToast(`已归档为历史档案：${title}`);
-            document.getElementById('new-period-name').value = `第 ${getNextPeriodNumber()} 期`;
+            document.getElementById('new-period-num').value = getNextPeriodNumber();
             document.getElementById('new-period-end').value = '';
             switchTab('history');
         } else {
@@ -672,9 +678,8 @@
         document.getElementById('cur-total-draws').textContent = `${p.totalDraws} / ${MAX_DRAWS}`;
         document.getElementById('cur-x-points').textContent = p.xPoints;
 
-        const majorDrawn = p.prizesDrawn.A + p.prizesDrawn.B + p.prizesDrawn.C + p.prizesDrawn.D +
-                           p.prizesDrawn.E + p.prizesDrawn.F + p.prizesDrawn.G + p.prizesDrawn.H;
-        document.getElementById('completion-warning').classList.toggle('hidden', majorDrawn < 50);
+        // 抽完所有 100 抽后才提示建议结束本期一番赏
+        document.getElementById('completion-warning').classList.toggle('hidden', p.totalDraws < MAX_DRAWS);
 
         renderPrizeSelector();
         renderXPrizeSelector();
@@ -807,7 +812,6 @@
             const r = drawnI < 50 ? getIRefundByIOrder(drawnI + 1, 1) : 0;
             refundText = `若出 I赏 返还 ${r} 积分 (当前第${drawnI + 1}个I赏)`;
         } else if (selectedI > 0) {
-            // 若已点选了具体 I 数量，直接算出精确返还额
             let exact = 0;
             for (let k = 1; k <= selectedI; k++) {
                 exact += getIRefundByIOrder(drawnI + k, count);
@@ -857,7 +861,6 @@
             p.prizesDrawn[prizeKey] += 1;
             if (prizeKey === 'I') {
                 iCount++;
-                // 按这是第几个 I赏 计算返还
                 const iOrder = p.prizesDrawn.I;
                 totalRefund += getIRefundByIOrder(iOrder, count);
             }
@@ -957,7 +960,6 @@
             list.innerHTML = '<li style="color:var(--muted); font-size:0.9rem; padding:10px;">暂无积分流水</li>';
             return;
         }
-        // 正序展示（从先到后），数组 unshift 后需按 id 正序排
         const sorted = [...p.pointsHistory].sort((a, b) => a.id - b.id);
         sorted.forEach(item => {
             const li = document.createElement('li');
@@ -1139,7 +1141,7 @@
         }
     }
 
-    // ================= 一番赏抽赏历史（YYYY-MM-DD + 赏位同行折行） =================
+    // ================= 一番赏抽赏历史 =================
     function renderDrawHistory() {
         const p = appData.currentPeriod;
         const list = document.getElementById('draw-history-list');
@@ -1235,25 +1237,40 @@
             </div>
             <div>
                 <h4 style="margin-bottom:8px; color:var(--primary);">🎲 抽赏记录（按时间先后顺序）</h4>
-                <div id="archive-draw-box" style="max-height: 360px; overflow-y: auto; border:1px solid #dfe6e9; border-radius:8px; background:#fafafa; padding:6px 10px;">
+                <div style="border:1px solid #dfe6e9; border-radius:8px; background:#fafafa; padding:6px 10px;">
                     ${drawsHtml}
                 </div>
             </div>
         `;
         openModal('modal-archive-detail');
-        setTimeout(() => {
-            const box = document.getElementById('archive-draw-box');
-            if (box) box.scrollTop = box.scrollHeight;
-        }, 0);
     }
 
     function captureScreenshot() {
         const area = document.getElementById('screenshot-area');
-        html2canvas(area, { scale: 2 }).then(canvas => {
+        const modal = document.getElementById('archive-detail-modal');
+        
+        const prevMaxHeight = modal.style.maxHeight;
+        const prevOverflow = modal.style.overflowY;
+        modal.style.maxHeight = 'none';
+        modal.style.overflowY = 'visible';
+
+        html2canvas(area, {
+            scale: 2,
+            useCORS: true,
+            windowHeight: area.scrollHeight + 40
+        }).then(canvas => {
+            modal.style.maxHeight = prevMaxHeight;
+            modal.style.overflowY = prevOverflow;
+
             const link = document.createElement('a');
             link.download = `学习一番赏纪念截图_${Date.now()}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
+        }).catch(err => {
+            modal.style.maxHeight = prevMaxHeight;
+            modal.style.overflowY = prevOverflow;
+            showToast('截图生成失败，请重试');
+            console.error(err);
         });
     }
 
